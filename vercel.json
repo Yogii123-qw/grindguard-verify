@@ -3,7 +3,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/*.js": {
-      "runtime": "nodejs24.x"
+      "runtime": "nodejs22.x"
     }
   }
 }
