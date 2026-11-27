@@ -1,9 +1,4 @@
 {
   "framework": null,
-  "outputDirectory": "public",
-  "functions": {
-    "api/*.js": {
-      "runtime": "nodejs22.x"
-    }
-  }
+  "outputDirectory": "public"
 }
