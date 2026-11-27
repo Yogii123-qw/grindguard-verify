@@ -4,7 +4,7 @@ export default function handler(req, res) {
     res.end(
       JSON.stringify({
         status: "ok",
-        message: "GrindGuard v2 is running",
+        message: "GrindGuard is running",
       })
     );
   } else {
