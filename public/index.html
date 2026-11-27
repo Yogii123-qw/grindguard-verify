@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GrindGuard v2 - Program Verification Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function() {
+      const stored = localStorage.getItem('grindguard_theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (stored === 'dark' || (!stored && prefersDark)) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-name">GrindGuard</span>
+        <span class="brand-version">v2</span>
+        <p class="brand-desc">Live public verification for Web3 programs and networks</p>
+      </div>
+      <button id="theme-toggle" type="button" aria-label="Switch color theme">Theme</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="console-pane">
+      <div class="console-box">
+        <label for="program-url" class="field-label">Program URL</label>
+        <div class="input-row">
+          <input type="url" id="program-url" placeholder="Paste a program URL" autocomplete="off" spellcheck="false">
+          <button id="verify-btn" type="button">Run verification</button>
+        </div>
+
+        <div class="examples-row" aria-label="Example programs">
+          <span class="examples-label">Examples:</span>
+          <button type="button" id="example-flop" class="example-chip" data-url="https://flop.network">Flop</button>
+          <button type="button" id="example-orbinum" class="example-chip" data-url="https://orbinum.com">Orbinum</button>
+          <button type="button" id="example-dead" class="example-chip" data-url="https://this-host-does-not-exist-xyz123.com">Dead host</button>
+        </div>
+
+        <div id="error-state" class="error-banner hidden" role="alert">
+          <span id="error-message"></span>
+          <button id="retry-btn" type="button">Retry</button>
+        </div>
+
+        <div class="status-bar">
+          <span class="status-title">Console ledger</span>
+          <span id="status-line" role="status">Ready</span>
+        </div>
+
+        <div id="progress-list" class="progress-list" aria-label="Verification checks progress">
+          <div class="progress-row" data-check="site">
+            <span class="check-name">Site reachable</span>
+            <span class="check-status">queued</span>
+          </div>
+          <div class="progress-row" data-check="team">
+            <span class="check-name">Team presence</span>
+            <span class="check-status">queued</span>
+          </div>
+          <div class="progress-row" data-check="contract">
+            <span class="check-name">Contract verified</span>
+            <span class="check-status">queued</span>
+          </div>
+          <div class="progress-row" data-check="token">
+            <span class="check-name">Token and TGE</span>
+            <span class="check-status">queued</span>
+          </div>
+          <div class="progress-row" data-check="costs">
+            <span class="check-name">Hidden costs</span>
+            <span class="check-status">queued</span>
+          </div>
+          <div class="progress-row" data-check="marketing">
+            <span class="check-name">Marketing vs on-chain</span>
+            <span class="check-status">queued</span>
+          </div>
+          <div class="progress-row" data-check="domain">
+            <span class="check-name">Domain age</span>
+            <span class="check-status">queued</span>
+          </div>
+          <div class="progress-row" data-check="social">
+            <span class="check-name">Social presence</span>
+            <span class="check-status">queued</span>
+          </div>
+          <div class="progress-row" data-check="faucet">
+            <span class="check-name">Faucet and fees</span>
+            <span class="check-status">queued</span>
+          </div>
+          <div class="progress-row" data-check="payout">
+            <span class="check-name">Payout evidence</span>
+            <span class="check-status">queued</span>
+          </div>
+        </div>
+
+        <div class="meta-notes">
+          <div id="ai-note" class="meta-line">No AI explanation for this run</div>
+          <div id="limits-disclosure" class="limits-text">
+            Checks read live public data. A site can block a check. The marketing-versus-on-chain comparison is a heuristic. The verdict is a guide, not financial advice. User judgment still applies.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="evidence-pane">
+      <div id="verdict-stamp" class="verdict-stamp" role="status" aria-live="polite">
+        <span class="stamp-label">Verdict</span>
+        <div class="stamp-content">
+          <span class="verdict-word">No verdict yet</span>
+          <span id="score-value" class="score-display">--/100</span>
+        </div>
+      </div>
+
+      <div id="empty-state" class="empty-state">
+        <p>Paste a program URL to run ten live checks. Nothing is checked until you run it.</p>
+      </div>
+
+      <div id="loading-skeleton" class="loading-skeleton hidden" aria-hidden="true">
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+      </div>
+
+      <div id="checks-grid" class="checks-grid hidden">
+        <article class="evidence-card" data-check="site">
+          <header class="card-header">
+            <h3 class="card-title">Site reachable</h3>
+            <span class="card-status">queued</span>
+          </header>
+          <p class="card-evidence">Awaiting check execution.</p>
+          <footer class="card-footer">
+            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
+            <span class="card-time">00:00:00</span>
+          </footer>
+        </article>
+
+        <article class="evidence-card" data-check="team">
+          <header class="card-header">
+            <h3 class="card-title">Team presence</h3>
+            <span class="card-status">queued</span>
+          </header>
+          <p class="card-evidence">Awaiting check execution.</p>
+          <footer class="card-footer">
+            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
+            <span class="card-time">00:00:00</span>
+          </footer>
+        </article>
+
+        <article class="evidence-card" data-check="contract">
+          <header class="card-header">
+            <h3 class="card-title">Contract verified</h3>
+            <span class="card-status">queued</span>
+          </header>
+          <p class="card-evidence">Awaiting check execution.</p>
+          <footer class="card-footer">
+            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
+            <span class="card-time">00:00:00</span>
+          </footer>
+        </article>
+
+        <article class="evidence-card" data-check="token">
+          <header class="card-header">
+            <h3 class="card-title">Token and TGE</h3>
+            <span class="card-status">queued</span>
+          </header>
+          <p class="card-evidence">Awaiting check execution.</p>
+          <footer class="card-footer">
+            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
+            <span class="card-time">00:00:00</span>
+          </footer>
+        </article>
+
+        <article class="evidence-card" data-check="costs">
+          <header class="card-header">
+            <h3 class="card-title">Hidden costs</h3>
+            <span class="card-status">queued</span>
+          </header>
+          <p class="card-evidence">Awaiting check execution.</p>
+          <footer class="card-footer">
+            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
+            <span class="card-time">00:00:00</span>
+          </footer>
+        </article>
+
+        <article class="evidence-card" data-check="marketing">
+          <header class="card-header">
+            <h3 class="card-title">Marketing vs on-chain</h3>
+            <span class="card-status">queued</span>
+          </header>
+          <p class="card-evidence">Awaiting check execution.</p>
+          <footer class="card-footer">
+            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
+            <span class="card-time">00:00:00</span>
+          </footer>
+        </article>
+
+        <article class="evidence-card" data-check="domain">
+          <header class="card-header">
+            <h3 class="card-title">Domain age</h3>
+            <span class="card-status">queued</span>
+          </header>
+          <p class="card-evidence">Awaiting check execution.</p>
+          <footer class="card-footer">
+            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
+            <span class="card-time">00:00:00</span>
+          </footer>
+        </article>
+
+        <article class="evidence-card" data-check="social">
+          <header class="card-header">
+            <h3 class="card-title">Social presence</h3>
+            <span class="card-status">queued</span>
+          </header>
+          <p class="card-evidence">Awaiting check execution.</p>
+          <footer class="card-footer">
+            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
+            <span class="card-time">00:00:00</span>
+          </footer>
+        </article>
+
+        <article class="evidence-card" data-check="faucet">
+          <header class="card-header">
+            <h3 class="card-title">Faucet and fees</h3>
+            <span class="card-status">queued</span>
+          </header>
+          <p class="card-evidence">Awaiting check execution.</p>
+          <footer class="card-footer">
+            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
+            <span class="card-time">00:00:00</span>
+          </footer>
+        </article>
+
+        <article class="evidence-card" data-check="payout">
+          <header class="card-header">
+            <h3 class="card-title">Payout evidence</h3>
+            <span class="card-status">queued</span>
+          </header>
+          <p class="card-evidence">Awaiting check execution.</p>
+          <footer class="card-footer">
+            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
+            <span class="card-time">00:00:00</span>
+          </footer>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"description":"GrindGuard: a verdict machine for airdrop and testnet programs. SLAY HACKS 2026 entry.","license":"MIT","name":"grindguard-v2","scripts":{"start":"node server.js","test":"node --test"},"type":"module","version":"2.0.0"}
