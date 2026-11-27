@@ -1,256 +1,408 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GrindGuard - Program Verification Console</title>
+  <meta name="description" content="GrindGuard runs ten live public checks on a Web3 program and returns a verdict with evidence, score, source, and time per check.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B8DEF' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l8 3v6c0 6-4 10-8 11-4-1-8-5-8-11V5z'/%3E%3Cpath d='M8.5 11.5l2.5 2.5 4.5-5'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script>
-    (function() {
-      const stored = localStorage.getItem('grindguard_theme');
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      if (stored === 'dark' || (!stored && prefersDark)) {
-        document.documentElement.setAttribute('data-theme', 'dark');
+    (function () {
+      try {
+        var stored = localStorage.getItem("grindguard-theme");
+        var theme = (stored === "light" || stored === "dark")
+          ? stored
+          : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "dark");
       }
     })();
   </script>
 </head>
 <body>
-  <header>
+  <header class="app-header">
     <div class="header-inner">
       <div class="brand">
-        <span class="brand-name">GrindGuard</span>
-        <p class="brand-desc">Live public verification for Web3 programs and networks</p>
+        <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6c0 6-4 10-8 11-4-1-8-5-8-11V5z"/><path d="M8.5 11.5l2.5 2.5 4.5-5"/></svg>
+        <h1 class="brand-name">GrindGuard</h1>
       </div>
-      <button id="theme-toggle" type="button" aria-label="Switch color theme">Theme</button>
+      <p class="brand-tagline">Live public verification for Web3 programs</p>
+      <div id="health-badge" class="health-badge" data-state="checking" role="status">
+        <span class="health-dot" aria-hidden="true"></span>
+        <span id="health-text" class="health-text">API checking</span>
+      </div>
+      <button id="theme-toggle" type="button" aria-label="Switch color theme" aria-pressed="true">
+        <svg class="theme-icon icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2 V4"/><path d="M12 20 V22"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12 H4"/><path d="M20 12 H22"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <svg class="theme-icon icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <span class="theme-label">Theme</span>
+      </button>
     </div>
   </header>
 
   <main class="workspace">
-    <section class="console-pane">
-      <div class="console-box">
-        <label for="program-url" class="field-label">Program URL</label>
-        <div class="input-row">
-          <input type="url" id="program-url" placeholder="Paste a program URL" autocomplete="off" spellcheck="false">
-          <button id="verify-btn" type="button">Run verification</button>
-        </div>
+    <section class="control-card" aria-label="Verification controls">
+      <label for="program-url" class="field-label">Program URL</label>
+      <div class="input-stack">
+        <input type="url" id="program-url" placeholder="Paste a program URL" autocomplete="off" spellcheck="false" aria-describedby="url-field-message">
+        <p id="url-field-message" class="field-message" aria-live="polite"></p>
+        <button id="verify-btn" type="button">Run verification</button>
+        <p class="duration-note">Typical run: about 25 seconds. Ten checks return together.</p>
+      </div>
 
-        <div class="examples-row" aria-label="Example programs">
-          <span class="examples-label">Examples:</span>
-          <button type="button" id="example-flop" class="example-chip" data-url="https://flop.network">Flop</button>
-          <button type="button" id="example-orbinum" class="example-chip" data-url="https://orbinum.com">Orbinum</button>
-          <button type="button" id="example-dead" class="example-chip" data-url="https://this-host-does-not-exist-xyz123.com">Dead host</button>
-        </div>
+      <div class="examples-row" aria-label="Example programs">
+        <span class="examples-label">Examples:</span>
+        <button type="button" id="example-flop" class="example-chip" data-url="https://flop.network">Flop</button>
+        <button type="button" id="example-orbinum" class="example-chip" data-url="https://orbinum.com">Orbinum</button>
+        <button type="button" id="example-dead" class="example-chip" data-url="https://this-host-does-not-exist-xyz123.com">Dead host</button>
+      </div>
 
-        <div id="error-state" class="error-banner hidden" role="alert">
-          <span id="error-message"></span>
-          <button id="retry-btn" type="button">Retry</button>
-        </div>
+      <div class="run-status">
+        <span id="status-line" role="status" aria-live="polite">Ready</span>
+        <ul id="run-feed" class="run-feed" aria-live="polite"></ul>
+      </div>
 
-        <div class="status-bar">
-          <span class="status-title">Console ledger</span>
-          <span id="status-line" role="status">Ready</span>
-        </div>
-
-        <div id="progress-list" class="progress-list" aria-label="Verification checks progress">
-          <div class="progress-row" data-check="site">
-            <span class="check-name">Site reachable</span>
-            <span class="check-status">queued</span>
-          </div>
-          <div class="progress-row" data-check="team">
-            <span class="check-name">Team presence</span>
-            <span class="check-status">queued</span>
-          </div>
-          <div class="progress-row" data-check="contract">
-            <span class="check-name">Contract verified</span>
-            <span class="check-status">queued</span>
-          </div>
-          <div class="progress-row" data-check="token">
-            <span class="check-name">Token and TGE</span>
-            <span class="check-status">queued</span>
-          </div>
-          <div class="progress-row" data-check="costs">
-            <span class="check-name">Hidden costs</span>
-            <span class="check-status">queued</span>
-          </div>
-          <div class="progress-row" data-check="marketing">
-            <span class="check-name">Marketing vs on-chain</span>
-            <span class="check-status">queued</span>
-          </div>
-          <div class="progress-row" data-check="domain">
-            <span class="check-name">Domain age</span>
-            <span class="check-status">queued</span>
-          </div>
-          <div class="progress-row" data-check="social">
-            <span class="check-name">Social presence</span>
-            <span class="check-status">queued</span>
-          </div>
-          <div class="progress-row" data-check="faucet">
-            <span class="check-name">Faucet and fees</span>
-            <span class="check-status">queued</span>
-          </div>
-          <div class="progress-row" data-check="payout">
-            <span class="check-name">Payout evidence</span>
-            <span class="check-status">queued</span>
-          </div>
-        </div>
-
-        <div class="meta-notes">
-          <div id="ai-note" class="meta-line">No AI explanation for this run</div>
-          <div id="limits-disclosure" class="limits-text">
-            Checks read live public data. A site can block a check. The marketing-versus-on-chain comparison is a heuristic. The verdict is a guide, not financial advice. User judgment still applies.
-          </div>
-        </div>
+      <div id="error-state" class="error-banner hidden" role="alert">
+        <span id="error-message"></span>
+        <button id="retry-btn" type="button">Retry</button>
       </div>
     </section>
 
-    <section class="evidence-pane">
+    <div class="verdict-area">
       <div id="verdict-stamp" class="verdict-stamp" role="status" aria-live="polite">
         <span class="stamp-label">Verdict</span>
         <div class="stamp-content">
           <span class="verdict-word">No verdict yet</span>
           <span id="score-value" class="score-display">--/100</span>
         </div>
+        <p id="verdict-meaning" class="verdict-meaning">Run a verification to see the verdict, the score, and the evidence for each check.</p>
+        <div class="threshold-wrap">
+          <p id="threshold-placeholder" class="threshold-placeholder">Score appears here after a run.</p>
+          <div id="threshold-bar" class="threshold-bar" role="img" aria-label="No score yet." hidden>
+            <div class="threshold-track">
+              <div class="threshold-segments">
+                <span class="threshold-segment segment-skip" aria-hidden="true"></span>
+                <span class="threshold-segment segment-caution" aria-hidden="true"></span>
+                <span class="threshold-segment segment-grind" aria-hidden="true"></span>
+              </div>
+              <span id="threshold-marker" class="threshold-marker" style="left: 0%" aria-hidden="true"></span>
+            </div>
+            <div class="threshold-labels" aria-hidden="true">
+              <span class="threshold-label label-skip">SKIP 0 to 33</span>
+              <span class="threshold-label label-caution">CAUTION 34 to 66</span>
+              <span class="threshold-label label-grind">GRIND 67 to 100</span>
+            </div>
+          </div>
+        </div>
       </div>
+
+      <p id="ai-note" class="ai-note">No AI explanation for this run</p>
 
       <div id="empty-state" class="empty-state">
         <p>Paste a program URL to run ten live checks. Nothing is checked until you run it.</p>
       </div>
+    </div>
 
-      <div id="loading-skeleton" class="loading-skeleton hidden" aria-hidden="true">
-        <div class="skeleton-row"></div>
-        <div class="skeleton-row"></div>
-        <div class="skeleton-row"></div>
-        <div class="skeleton-row"></div>
-        <div class="skeleton-row"></div>
-      </div>
+    <div class="inspector" id="inspector">
+      <section class="inspector-group" aria-labelledby="group-site-title">
+        <h2 id="group-site-title" class="group-title">Site and identity</h2>
+        <p class="group-line">The program exists and names real people.</p>
+        <div class="group-rows">
+          <article class="inspector-row" data-check="site">
+            <div class="row-head">
+              <span class="status-pill" data-status="queued"><span class="pill-dot" aria-hidden="true"></span><span class="pill-word">QUEUED</span></span>
+              <h3 class="row-title">Site reachable</h3>
+              <button type="button" class="show-more" hidden aria-expanded="false">Show more</button>
+            </div>
+            <p class="row-evidence">Awaiting check execution.</p>
+            <footer class="row-footer" hidden>
+              <a class="evidence-link" target="_blank" rel="noopener noreferrer"><span class="link-host"></span></a>
+              <span class="no-source" hidden>No source</span>
+              <span class="row-time">--:--:-- UTC</span>
+            </footer>
+          </article>
+          <article class="inspector-row" data-check="team">
+            <div class="row-head">
+              <span class="status-pill" data-status="queued"><span class="pill-dot" aria-hidden="true"></span><span class="pill-word">QUEUED</span></span>
+              <h3 class="row-title">Team presence</h3>
+              <button type="button" class="show-more" hidden aria-expanded="false">Show more</button>
+            </div>
+            <p class="row-evidence">Awaiting check execution.</p>
+            <footer class="row-footer" hidden>
+              <a class="evidence-link" target="_blank" rel="noopener noreferrer"><span class="link-host"></span></a>
+              <span class="no-source" hidden>No source</span>
+              <span class="row-time">--:--:-- UTC</span>
+            </footer>
+          </article>
+          <article class="inspector-row" data-check="domain">
+            <div class="row-head">
+              <span class="status-pill" data-status="queued"><span class="pill-dot" aria-hidden="true"></span><span class="pill-word">QUEUED</span></span>
+              <h3 class="row-title">Domain age</h3>
+              <button type="button" class="show-more" hidden aria-expanded="false">Show more</button>
+            </div>
+            <p class="row-evidence">Awaiting check execution.</p>
+            <footer class="row-footer" hidden>
+              <a class="evidence-link" target="_blank" rel="noopener noreferrer"><span class="link-host"></span></a>
+              <span class="no-source" hidden>No source</span>
+              <span class="row-time">--:--:-- UTC</span>
+            </footer>
+          </article>
+          <article class="inspector-row" data-check="social">
+            <div class="row-head">
+              <span class="status-pill" data-status="queued"><span class="pill-dot" aria-hidden="true"></span><span class="pill-word">QUEUED</span></span>
+              <h3 class="row-title">Social presence</h3>
+              <button type="button" class="show-more" hidden aria-expanded="false">Show more</button>
+            </div>
+            <p class="row-evidence">Awaiting check execution.</p>
+            <footer class="row-footer" hidden>
+              <a class="evidence-link" target="_blank" rel="noopener noreferrer"><span class="link-host"></span></a>
+              <span class="no-source" hidden>No source</span>
+              <span class="row-time">--:--:-- UTC</span>
+            </footer>
+          </article>
+        </div>
+        <div class="skeleton-group" hidden>
+          <div class="inspector-row skeleton-row" aria-hidden="true">
+            <div class="row-head">
+              <span class="skeleton-block skeleton-pill"></span>
+              <span class="skeleton-block skeleton-title"></span>
+            </div>
+            <span class="skeleton-block skeleton-evidence"></span>
+            <div class="row-footer">
+              <span class="skeleton-block skeleton-link"></span>
+              <span class="skeleton-block skeleton-time"></span>
+            </div>
+          </div>
+          <div class="inspector-row skeleton-row" aria-hidden="true">
+            <div class="row-head">
+              <span class="skeleton-block skeleton-pill"></span>
+              <span class="skeleton-block skeleton-title"></span>
+            </div>
+            <span class="skeleton-block skeleton-evidence"></span>
+            <div class="row-footer">
+              <span class="skeleton-block skeleton-link"></span>
+              <span class="skeleton-block skeleton-time"></span>
+            </div>
+          </div>
+          <div class="inspector-row skeleton-row" aria-hidden="true">
+            <div class="row-head">
+              <span class="skeleton-block skeleton-pill"></span>
+              <span class="skeleton-block skeleton-title"></span>
+            </div>
+            <span class="skeleton-block skeleton-evidence"></span>
+            <div class="row-footer">
+              <span class="skeleton-block skeleton-link"></span>
+              <span class="skeleton-block skeleton-time"></span>
+            </div>
+          </div>
+          <div class="inspector-row skeleton-row" aria-hidden="true">
+            <div class="row-head">
+              <span class="skeleton-block skeleton-pill"></span>
+              <span class="skeleton-block skeleton-title"></span>
+            </div>
+            <span class="skeleton-block skeleton-evidence"></span>
+            <div class="row-footer">
+              <span class="skeleton-block skeleton-link"></span>
+              <span class="skeleton-block skeleton-time"></span>
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <div id="checks-grid" class="checks-grid hidden">
-        <article class="evidence-card" data-check="site">
-          <header class="card-header">
-            <h3 class="card-title">Site reachable</h3>
-            <span class="card-status">queued</span>
-          </header>
-          <p class="card-evidence">Awaiting check execution.</p>
-          <footer class="card-footer">
-            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
-            <span class="card-time">00:00:00</span>
-          </footer>
-        </article>
+      <section class="inspector-group" aria-labelledby="group-chain-title">
+        <h2 id="group-chain-title" class="group-title">On-chain proof</h2>
+        <p class="group-line">Claims that can be checked against public chain data.</p>
+        <div class="group-rows">
+          <article class="inspector-row" data-check="contract">
+            <div class="row-head">
+              <span class="status-pill" data-status="queued"><span class="pill-dot" aria-hidden="true"></span><span class="pill-word">QUEUED</span></span>
+              <h3 class="row-title">Contract verified</h3>
+              <button type="button" class="show-more" hidden aria-expanded="false">Show more</button>
+            </div>
+            <p class="row-evidence">Awaiting check execution.</p>
+            <footer class="row-footer" hidden>
+              <a class="evidence-link" target="_blank" rel="noopener noreferrer"><span class="link-host"></span></a>
+              <span class="no-source" hidden>No source</span>
+              <span class="row-time">--:--:-- UTC</span>
+            </footer>
+          </article>
+          <article class="inspector-row" data-check="token">
+            <div class="row-head">
+              <span class="status-pill" data-status="queued"><span class="pill-dot" aria-hidden="true"></span><span class="pill-word">QUEUED</span></span>
+              <h3 class="row-title">Token and TGE</h3>
+              <button type="button" class="show-more" hidden aria-expanded="false">Show more</button>
+            </div>
+            <p class="row-evidence">Awaiting check execution.</p>
+            <footer class="row-footer" hidden>
+              <a class="evidence-link" target="_blank" rel="noopener noreferrer"><span class="link-host"></span></a>
+              <span class="no-source" hidden>No source</span>
+              <span class="row-time">--:--:-- UTC</span>
+            </footer>
+          </article>
+          <article class="inspector-row" data-check="marketing">
+            <div class="row-head">
+              <span class="status-pill" data-status="queued"><span class="pill-dot" aria-hidden="true"></span><span class="pill-word">QUEUED</span></span>
+              <h3 class="row-title">Marketing vs on-chain</h3>
+              <button type="button" class="show-more" hidden aria-expanded="false">Show more</button>
+            </div>
+            <p class="row-evidence">Awaiting check execution.</p>
+            <footer class="row-footer" hidden>
+              <a class="evidence-link" target="_blank" rel="noopener noreferrer"><span class="link-host"></span></a>
+              <span class="no-source" hidden>No source</span>
+              <span class="row-time">--:--:-- UTC</span>
+            </footer>
+          </article>
+        </div>
+        <div class="skeleton-group" hidden>
+          <div class="inspector-row skeleton-row" aria-hidden="true">
+            <div class="row-head">
+              <span class="skeleton-block skeleton-pill"></span>
+              <span class="skeleton-block skeleton-title"></span>
+            </div>
+            <span class="skeleton-block skeleton-evidence"></span>
+            <div class="row-footer">
+              <span class="skeleton-block skeleton-link"></span>
+              <span class="skeleton-block skeleton-time"></span>
+            </div>
+          </div>
+          <div class="inspector-row skeleton-row" aria-hidden="true">
+            <div class="row-head">
+              <span class="skeleton-block skeleton-pill"></span>
+              <span class="skeleton-block skeleton-title"></span>
+            </div>
+            <span class="skeleton-block skeleton-evidence"></span>
+            <div class="row-footer">
+              <span class="skeleton-block skeleton-link"></span>
+              <span class="skeleton-block skeleton-time"></span>
+            </div>
+          </div>
+          <div class="inspector-row skeleton-row" aria-hidden="true">
+            <div class="row-head">
+              <span class="skeleton-block skeleton-pill"></span>
+              <span class="skeleton-block skeleton-title"></span>
+            </div>
+            <span class="skeleton-block skeleton-evidence"></span>
+            <div class="row-footer">
+              <span class="skeleton-block skeleton-link"></span>
+              <span class="skeleton-block skeleton-time"></span>
+            </div>
+          </div>
+        </div>
+      </section>
 
-        <article class="evidence-card" data-check="team">
-          <header class="card-header">
-            <h3 class="card-title">Team presence</h3>
-            <span class="card-status">queued</span>
-          </header>
-          <p class="card-evidence">Awaiting check execution.</p>
-          <footer class="card-footer">
-            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
-            <span class="card-time">00:00:00</span>
-          </footer>
-        </article>
+      <section class="inspector-group" aria-labelledby="group-cost-title">
+        <h2 id="group-cost-title" class="group-title">Cost and payout</h2>
+        <p class="group-line">What it costs to take part and whether payouts are shown.</p>
+        <div class="group-rows">
+          <article class="inspector-row" data-check="costs">
+            <div class="row-head">
+              <span class="status-pill" data-status="queued"><span class="pill-dot" aria-hidden="true"></span><span class="pill-word">QUEUED</span></span>
+              <h3 class="row-title">Hidden costs</h3>
+              <button type="button" class="show-more" hidden aria-expanded="false">Show more</button>
+            </div>
+            <p class="row-evidence">Awaiting check execution.</p>
+            <footer class="row-footer" hidden>
+              <a class="evidence-link" target="_blank" rel="noopener noreferrer"><span class="link-host"></span></a>
+              <span class="no-source" hidden>No source</span>
+              <span class="row-time">--:--:-- UTC</span>
+            </footer>
+          </article>
+          <article class="inspector-row" data-check="faucet">
+            <div class="row-head">
+              <span class="status-pill" data-status="queued"><span class="pill-dot" aria-hidden="true"></span><span class="pill-word">QUEUED</span></span>
+              <h3 class="row-title">Faucet and fees</h3>
+              <button type="button" class="show-more" hidden aria-expanded="false">Show more</button>
+            </div>
+            <p class="row-evidence">Awaiting check execution.</p>
+            <footer class="row-footer" hidden>
+              <a class="evidence-link" target="_blank" rel="noopener noreferrer"><span class="link-host"></span></a>
+              <span class="no-source" hidden>No source</span>
+              <span class="row-time">--:--:-- UTC</span>
+            </footer>
+          </article>
+          <article class="inspector-row" data-check="payout">
+            <div class="row-head">
+              <span class="status-pill" data-status="queued"><span class="pill-dot" aria-hidden="true"></span><span class="pill-word">QUEUED</span></span>
+              <h3 class="row-title">Payout evidence</h3>
+              <button type="button" class="show-more" hidden aria-expanded="false">Show more</button>
+            </div>
+            <p class="row-evidence">Awaiting check execution.</p>
+            <footer class="row-footer" hidden>
+              <a class="evidence-link" target="_blank" rel="noopener noreferrer"><span class="link-host"></span></a>
+              <span class="no-source" hidden>No source</span>
+              <span class="row-time">--:--:-- UTC</span>
+            </footer>
+          </article>
+        </div>
+        <div class="skeleton-group" hidden>
+          <div class="inspector-row skeleton-row" aria-hidden="true">
+            <div class="row-head">
+              <span class="skeleton-block skeleton-pill"></span>
+              <span class="skeleton-block skeleton-title"></span>
+            </div>
+            <span class="skeleton-block skeleton-evidence"></span>
+            <div class="row-footer">
+              <span class="skeleton-block skeleton-link"></span>
+              <span class="skeleton-block skeleton-time"></span>
+            </div>
+          </div>
+          <div class="inspector-row skeleton-row" aria-hidden="true">
+            <div class="row-head">
+              <span class="skeleton-block skeleton-pill"></span>
+              <span class="skeleton-block skeleton-title"></span>
+            </div>
+            <span class="skeleton-block skeleton-evidence"></span>
+            <div class="row-footer">
+              <span class="skeleton-block skeleton-link"></span>
+              <span class="skeleton-block skeleton-time"></span>
+            </div>
+          </div>
+          <div class="inspector-row skeleton-row" aria-hidden="true">
+            <div class="row-head">
+              <span class="skeleton-block skeleton-pill"></span>
+              <span class="skeleton-block skeleton-title"></span>
+            </div>
+            <span class="skeleton-block skeleton-evidence"></span>
+            <div class="row-footer">
+              <span class="skeleton-block skeleton-link"></span>
+              <span class="skeleton-block skeleton-time"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
 
-        <article class="evidence-card" data-check="contract">
-          <header class="card-header">
-            <h3 class="card-title">Contract verified</h3>
-            <span class="card-status">queued</span>
-          </header>
-          <p class="card-evidence">Awaiting check execution.</p>
-          <footer class="card-footer">
-            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
-            <span class="card-time">00:00:00</span>
-          </footer>
-        </article>
+    <section class="limits-block" aria-label="Limits">
+      <p class="limits-summary">Checks read live public data. A site can block a check. The verdict is a guide, not financial advice.</p>
+      <button id="limits-toggle" type="button" aria-expanded="false" aria-controls="limits-full">Read the full limits</button>
+      <p id="limits-full" class="limits-full" hidden>Checks read live public data. A site can block a check. The marketing versus on-chain comparison is a heuristic. The verdict is a guide, not financial advice. User judgment still applies. A new program with no history can never score above CAUTION, because missing history is recorded as unknown, not as proof.</p>
+    </section>
 
-        <article class="evidence-card" data-check="token">
-          <header class="card-header">
-            <h3 class="card-title">Token and TGE</h3>
-            <span class="card-status">queued</span>
-          </header>
-          <p class="card-evidence">Awaiting check execution.</p>
-          <footer class="card-footer">
-            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
-            <span class="card-time">00:00:00</span>
-          </footer>
-        </article>
-
-        <article class="evidence-card" data-check="costs">
-          <header class="card-header">
-            <h3 class="card-title">Hidden costs</h3>
-            <span class="card-status">queued</span>
-          </header>
-          <p class="card-evidence">Awaiting check execution.</p>
-          <footer class="card-footer">
-            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
-            <span class="card-time">00:00:00</span>
-          </footer>
-        </article>
-
-        <article class="evidence-card" data-check="marketing">
-          <header class="card-header">
-            <h3 class="card-title">Marketing vs on-chain</h3>
-            <span class="card-status">queued</span>
-          </header>
-          <p class="card-evidence">Awaiting check execution.</p>
-          <footer class="card-footer">
-            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
-            <span class="card-time">00:00:00</span>
-          </footer>
-        </article>
-
-        <article class="evidence-card" data-check="domain">
-          <header class="card-header">
-            <h3 class="card-title">Domain age</h3>
-            <span class="card-status">queued</span>
-          </header>
-          <p class="card-evidence">Awaiting check execution.</p>
-          <footer class="card-footer">
-            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
-            <span class="card-time">00:00:00</span>
-          </footer>
-        </article>
-
-        <article class="evidence-card" data-check="social">
-          <header class="card-header">
-            <h3 class="card-title">Social presence</h3>
-            <span class="card-status">queued</span>
-          </header>
-          <p class="card-evidence">Awaiting check execution.</p>
-          <footer class="card-footer">
-            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
-            <span class="card-time">00:00:00</span>
-          </footer>
-        </article>
-
-        <article class="evidence-card" data-check="faucet">
-          <header class="card-header">
-            <h3 class="card-title">Faucet and fees</h3>
-            <span class="card-status">queued</span>
-          </header>
-          <p class="card-evidence">Awaiting check execution.</p>
-          <footer class="card-footer">
-            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
-            <span class="card-time">00:00:00</span>
-          </footer>
-        </article>
-
-        <article class="evidence-card" data-check="payout">
-          <header class="card-header">
-            <h3 class="card-title">Payout evidence</h3>
-            <span class="card-status">queued</span>
-          </header>
-          <p class="card-evidence">Awaiting check execution.</p>
-          <footer class="card-footer">
-            <a href="#" class="card-link" target="_blank" rel="noopener noreferrer">Source</a>
-            <span class="card-time">00:00:00</span>
-          </footer>
-        </article>
-      </div>
+    <section class="about-section" id="about">
+      <h2 class="group-title">About this tool</h2>
+      <p>GrindGuard runs ten live public checks on a program URL and returns one verdict with a score, evidence, source, and time for each check.</p>
+      <p>GRIND means strong public evidence across the checks. CAUTION means mixed or incomplete evidence. SKIP means weak or missing public evidence.</p>
+      <p>Scores run 0 to 100. A score of 33 or below is SKIP. A score of 34 to 66 is CAUTION. A score of 67 or above is GRIND. A new program, or a program the checks cannot reach, is capped at 66.</p>
+      <p>The AI explanation is a short synthesis of the check results. It never changes the score. When no AI explanation is available, the page says so instead of showing a placeholder.</p>
     </section>
   </main>
+
+  <footer class="page-footer">
+    <span class="footer-name">GrindGuard</span>
+    <a class="footer-link" href="#about">About</a>
+  </footer>
+
+  <div id="toast" class="toast hidden" role="status">
+    <span id="toast-dot" class="toast-dot" aria-hidden="true"></span>
+    <span id="toast-message" class="toast-message"></span>
+    <button id="toast-close" type="button" aria-label="Dismiss notification">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+    </button>
+  </div>
 
   <script src="app.js"></script>
 </body>
