@@ -205,3 +205,32 @@ test('error responses do not leak internal messages', async () => {
     await once(req, 'response');
   });
 });
+
+test('POST /api/verify returns aiGenerated true when synthesize stub succeeds', async () => {
+  const stubSynthesizeOk = async () => ({
+    aiGenerated: true,
+    aiExplanation: 'Stubbed AI explanation for test.',
+  });
+  setVerifyDeps({ runChecksFn: stubRunChecks, synthesizeFn: stubSynthesizeOk, limiter: allowLimiter });
+
+  await withServer(async (base) => {
+    const data = JSON.stringify({ url: 'https://example.com' });
+    const json = await new Promise((resolve, reject) => {
+      const req = http.request(
+        `${base}/api/verify`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } },
+        (res) => {
+          assert.equal(res.statusCode, 200);
+          let body = '';
+          res.on('data', (c) => (body += c));
+          res.on('end', () => resolve(JSON.parse(body)));
+          res.on('error', reject);
+        }
+      );
+      req.on('error', reject);
+      req.end(data);
+    });
+    assert.equal(json.aiGenerated, true);
+    assert.equal(json.aiExplanation, 'Stubbed AI explanation for test.');
+  });
+});

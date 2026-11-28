@@ -682,6 +682,13 @@ button:disabled {
   overflow-wrap: break-word;
 }
 
+.ai-attribution {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-secondary);
+  overflow-wrap: break-word;
+}
+
 .empty-state {
   font-size: 14px;
   line-height: 20px;
@@ -1038,6 +1045,12 @@ button:disabled {
   padding: 12px 0;
   color: var(--signal-action-text);
   text-decoration: none;
+}
+
+.footer-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
 }
 
 /* Toast */

@@ -1,4 +1,4 @@
-# GrindGuard v2
+# GrindGuard
 
 A verdict machine for airdrop and testnet programs, built for the SLAY HACKS 2026 hackathon.
 
