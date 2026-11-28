@@ -47,6 +47,10 @@ test('with dummy key and successful fetch returns true with model openai/gpt-oss
   assert.equal(result.aiGenerated, true);
   assert.equal(result.aiExplanation, 'Stubbed explanation from Groq.');
   assert.equal(sentBody.model, 'openai/gpt-oss-120b');
+  // The explanation is rendered as Markdown, so the model is asked for
+  // well-formed block Markdown (table rows and bullets on their own lines).
+  assert.match(sentBody.messages[0].content, /well-formed Markdown/);
+  assert.match(sentBody.messages[0].content, /one check per row/);
 });
 
 test('with dummy key and 401 fetch returns false/null without throwing', async (t) => {

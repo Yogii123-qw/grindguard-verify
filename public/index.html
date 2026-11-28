@@ -100,7 +100,7 @@
         </div>
       </div>
 
-      <p id="ai-note" class="ai-note">No AI explanation for this run</p>
+      <div id="ai-note" class="ai-note">No AI explanation for this run</div>
       <p class="ai-attribution" role="note">Powered by Groq gpt-oss-120b. AI-generated synthesis; verify the checks independently.</p>
 
       <div id="empty-state" class="empty-state">
@@ -408,6 +408,10 @@
     </button>
   </div>
 
+  <script type="module">
+    import { renderAiMarkdown } from "./markdown.js";
+    window.renderAiMarkdown = renderAiMarkdown;
+  </script>
   <script src="app.js"></script>
 </body>
 </html>

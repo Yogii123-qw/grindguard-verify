@@ -682,6 +682,76 @@ button:disabled {
   overflow-wrap: break-word;
 }
 
+/* Rendered AI explanation (allowlisted Markdown, see markdown.js). */
+.ai-note p {
+  margin: 0 0 8px;
+}
+
+.ai-note p:last-child {
+  margin-bottom: 0;
+}
+
+.ai-note ul,
+.ai-note ol {
+  margin: 0 0 8px 20px;
+}
+
+.ai-note li {
+  margin-bottom: 2px;
+}
+
+.ai-note code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background-color: var(--surface-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+
+.ai-note pre {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  background-color: var(--surface-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.ai-note pre code {
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.ai-note a {
+  color: var(--signal-action-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: break-word;
+}
+
+.ai-note table {
+  display: block;
+  margin: 0 0 8px;
+  border-collapse: collapse;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.ai-note th,
+.ai-note td {
+  padding: 6px 10px;
+  border: 1px solid var(--border-hairline);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ai-note th {
+  color: var(--ink-primary);
+  background-color: var(--surface-surface);
+}
+
 .ai-attribution {
   font-size: 12px;
   line-height: 16px;

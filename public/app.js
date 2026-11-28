@@ -635,7 +635,14 @@
           typeof data.aiExplanation === "string" &&
           data.aiExplanation.trim() !== ""
         ) {
-          if (aiNote) aiNote.textContent = "AI explanation: " + data.aiExplanation;
+          if (aiNote) {
+            if (typeof window.renderAiMarkdown === "function") {
+              aiNote.innerHTML =
+                "AI explanation: " + window.renderAiMarkdown(data.aiExplanation);
+            } else {
+              aiNote.textContent = "AI explanation: " + data.aiExplanation;
+            }
+          }
         } else {
           if (aiNote) aiNote.textContent = NO_AI_NOTE;
         }

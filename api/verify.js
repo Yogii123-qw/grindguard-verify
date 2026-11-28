@@ -2,7 +2,7 @@ import { URL } from "node:url";
 import { runChecks } from "../lib/checks.js";
 import { scoreChecks } from "../lib/scoring.js";
 import { synthesizeExplanation } from "../lib/llm.js";
-import { createRateLimiter } from "../lib/security.js";
+import { createRateLimiter, getClientIp } from "../lib/security.js";
 
 let deps = {
   runChecksFn: async (url) => {
@@ -74,7 +74,7 @@ export default async function verifyHandler(req, res) {
       return;
     }
 
-    const ip = req.socket?.remoteAddress || "unknown";
+    const ip = getClientIp(req);
     const limitResult = deps.limiter.check(ip);
     if (!limitResult.allowed) {
       const retryAfterSec = limitResult.retryAfterMs
